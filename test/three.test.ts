@@ -370,7 +370,7 @@ describe("render", () => {
     };
     const none: PolygonBrush = () => new Object3D();
     const group = render(trace("F[+F]"), {
-      brush: dots,
+      paths: dots,
       polygons: none,
       palette: ["red", "blue"],
     });
@@ -404,7 +404,7 @@ describe("dispose", () => {
     const lineMaterial = new LineBasicMaterial();
     const listeners = [geometry, material, lineMaterial].map(watch);
     const group = render(trace("F{F+F+F}P", options), {
-      brush: lineBrush({ material: lineMaterial }),
+      paths: lineBrush({ material: lineMaterial }),
       polygons: fillBrush({ material }),
       shapes: { P: instanceBrush({ geometry, material }) },
     });
@@ -415,7 +415,7 @@ describe("dispose", () => {
   it("frees what a custom brush created", () => {
     const points = new Points();
     const listener = watch(points.geometry);
-    dispose(render(trace("F"), { brush: () => points }));
+    dispose(render(trace("F"), { paths: () => points }));
     expect(listener).toHaveBeenCalledOnce();
   });
 });
