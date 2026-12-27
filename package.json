@@ -1,37 +1,70 @@
 {
   "name": "arborjs",
-  "version": "1.0.5",
-  "description": "Parametric L-system interpreter.",
-  "main": "lib/index.js",
-  "scripts": {
-    "test": "./node_modules/.bin/mocha --compilers js:babel-core/register",
-    "build": "./node_modules/babel-cli/bin/babel.js src -d lib/",
-    "docs": "./node_modules/.bin/esdoc -c ./esdoc.json"
-  },
+  "version": "2.0.0-alpha.0",
+  "description": "Extensible parametric L-system parser and evaluator.",
+  "keywords": [
+    "l-system",
+    "lindenmayer",
+    "grammar",
+    "procedural",
+    "turtle-graphics",
+    "three.js"
+  ],
+  "homepage": "https://github.com/dkushner/ArborJS#readme",
+  "bugs": "https://github.com/dkushner/ArborJS/issues",
   "repository": {
     "type": "git",
-    "url": "https://github.com/dkushner/ArborJS"
+    "url": "git+https://github.com/dkushner/ArborJS.git"
   },
-  "author": "David Kushner",
   "license": "MIT",
-  "bugs": {
-    "url": "https://github.com/dkushner/ArborJS/issues"
+  "author": "David Kushner",
+  "type": "module",
+  "sideEffects": false,
+  "files": [
+    "dist"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./three": {
+      "types": "./dist/three/index.d.ts",
+      "default": "./dist/three/index.js"
+    },
+    "./package.json": "./package.json"
   },
-  "homepage": "https://github.com/dkushner/ArborJS",
+  "workspaces": [
+    "playground"
+  ],
+  "scripts": {
+    "dev": "npm run dev --workspace playground",
+    "build": "tsdown",
+    "build:playground": "npm run build --workspace playground",
+    "test": "vitest run",
+    "typecheck": "tsc -p . && tsc -p playground",
+    "lint": "biome check --error-on-warnings .",
+    "format": "biome check --write .",
+    "check": "npm run lint && npm run typecheck && npm test && npm run build && npm run build:playground",
+    "prepack": "npm run build"
+  },
+  "peerDependencies": {
+    "three": ">=0.180.0"
+  },
+  "peerDependenciesMeta": {
+    "three": {
+      "optional": true
+    }
+  },
   "devDependencies": {
-    "babel-cli": "^6.8.0",
-    "babel-core": "^6.8.0",
-    "babel-plugin-transform-object-rest-spread": "^6.8.0",
-    "babel-preset-es2015": "^6.6.0",
-    "chai": "^3.5.0",
-    "esdoc": "^0.4.7",
-    "gulp": "^3.8.11",
-    "gulp-notify": "^2.2.0",
-    "gulp-plumber": "^1.0.0",
-    "mocha": "^2.4.5"
-  },
-  "dependencies": {
-    "lodash": "^4.12.0",
-    "three": "^0.78.0"
+    "@biomejs/biome": "^2.6.12",
+    "@types/node": "^24.19.5",
+    "@types/three": "^0.188.0",
+    "publint": "^0.3.25",
+    "three": "^0.188.0",
+    "tsdown": "^0.23.13",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
   }
 }
