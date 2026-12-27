@@ -2,9 +2,9 @@
   "extends": "../tsconfig.json",
   "compilerOptions": {
     "lib": ["ES2023", "DOM", "DOM.Iterable"],
-    "types": ["vite/client"],
+    "types": ["vite/client", "node"],
     "isolatedDeclarations": false,
     "declaration": false
   },
-  "include": ["src"]
+  "include": ["src", "test", "browser"]
 }

@@ -22,6 +22,7 @@ describe("parse", () => {
       ["shrink", 0.9],
       ["side", 0.45],
     ]);
+    expect([...system.derivedConstants]).toEqual(["side"]);
     expect([...system.alphabet]).toEqual([["Leaf", ["size"]]]);
     expect(system.derive({ iterations: 2 }).modules.map(({ symbol }) => symbol)).toEqual([
       "F",
