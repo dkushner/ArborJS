@@ -2,8 +2,8 @@
 
 An extensible L-system parser and evaluator for TypeScript, with a three.js playground.
 
-> **Version 2 is being rewritten from scratch in TypeScript.** It can parse and grow grammars but
-> cannot draw them yet. The
+> **Version 2 is being rewritten from scratch in TypeScript.** It can grow grammars and
+> place their branches in space but cannot render them yet. The
 > [1.x releases](https://www.npmjs.com/package/arborjs) on npm are the old version, and their grammars are not compatible with version 2.
 
 ## Layout
@@ -51,6 +51,41 @@ console.log(formatModules(plant.modules));
 
 `defineSystem` and `rule` build the same systems from TypeScript objects, where conditions and
 replacements can be functions.
+
+## Turtle
+
+`runTurtle` walks over the modules and records where everything goes. This uses the plant from above.
+
+```ts
+import { runTurtle } from "arborjs";
+
+const { paths, polygons, shapes } = runTurtle(plant, { shapes: ["Leaf"] });
+```
+
+`paths` holds the branches and `polygons` the filled outlines. `shapes` holds the place and direction
+of each symbol listed in the `shapes` option. The result is plain data with no three.js objects.
+
+The turtle starts at the origin and heads along +Y, with +Z up. The first parameter of a symbol
+replaces the default amount.
+
+| Symbol  | Action                                                                          |
+| ------- | ------------------------------------------------------------------------------- |
+| `F`     | Move forward and draw                                                           |
+| `f`     | Move forward without drawing                                                    |
+| `G`     | Move forward without drawing or adding a polygon vertex                         |
+| `+` `-` | Turn left, turn right                                                           |
+| `&` `^` | Pitch down, pitch up                                                            |
+| `\` `/` | Roll left, roll right                                                           |
+| `\|`    | Turn around                                                                     |
+| `$`     | Roll until the turtle is level                                                  |
+| `!` `#` | Set the width. Without a parameter, multiply or divide it by `widthScale`       |
+| `'`     | Set the color index. Without a parameter, move to the next one                  |
+| `[` `]` | Start a branch, end it and return                                               |
+| `{` `}` | Start a polygon, finish it. Inside, `F` and `f` add a vertex instead of drawing |
+| `.`     | Add a polygon vertex                                                            |
+
+Other symbols do nothing. The `commands` option adds symbols or replaces these, and
+`defaultCommands` helps with aliases such as `{ Fl: defaultCommands.F }`.
 
 ## Development
 
