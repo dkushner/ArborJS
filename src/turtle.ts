@@ -50,13 +50,18 @@ export interface TurtleOptions {
   readonly commands?: Readonly<Record<string, TurtleCommand>>;
 }
 
-export type TurtleCommand = (turtle: Turtle, params: readonly number[]) => void;
+export type TurtleCommand<T = Turtle> = (turtle: T, params: readonly number[]) => void;
 
 /** Angles are in degrees. */
 export interface Turtle {
   readonly step: number;
   readonly angle: number;
   readonly widthScale: number;
+  readonly position: Vector;
+  /** A unit vector, like `left` and `up`. */
+  readonly heading: Vector;
+  readonly left: Vector;
+  readonly up: Vector;
   width: number;
   /** An index from 0. */
   color: number;
@@ -70,6 +75,8 @@ export interface Turtle {
   pitch(degrees: number): void;
   /** Positive is left. */
   roll(degrees: number): void;
+  /** Turns right-handed around an axis in space. Does nothing if the axis is zero. */
+  rotate(axis: Vector, degrees: number): void;
   /** Rolls until left is horizontal, unless the heading is vertical. */
   level(): void;
   push(): void;
@@ -81,28 +88,32 @@ export interface Turtle {
   placeShape(symbol: string, params: readonly number[]): void;
 }
 
-export type DefaultSymbol =
-  | "F"
-  | "f"
-  | "G"
-  | "+"
-  | "-"
-  | "&"
-  | "^"
-  | "\\"
-  | "/"
-  | "|"
-  | "$"
-  | "!"
-  | "#"
-  | "'"
-  | "["
-  | "]"
-  | "{"
-  | "."
-  | "}";
+type Uses<Member extends keyof Turtle> = TurtleCommand<Pick<Turtle, Member>>;
 
-export const defaultCommands: Readonly<Record<DefaultSymbol, TurtleCommand>> = {
+/** Each command lists what it uses, so a custom turtle only needs those members. */
+export type DefaultCommands = {
+  readonly F: Uses<"step" | "forward">;
+  readonly f: Uses<"step" | "move" | "addVertex">;
+  readonly G: Uses<"step" | "move">;
+  readonly "+": Uses<"angle" | "turn">;
+  readonly "-": Uses<"angle" | "turn">;
+  readonly "&": Uses<"angle" | "pitch">;
+  readonly "^": Uses<"angle" | "pitch">;
+  readonly "\\": Uses<"angle" | "roll">;
+  readonly "/": Uses<"angle" | "roll">;
+  readonly "|": Uses<"turn">;
+  readonly $: Uses<"level">;
+  readonly "!": Uses<"width" | "widthScale">;
+  readonly "#": Uses<"width" | "widthScale">;
+  readonly "'": Uses<"color">;
+  readonly "[": Uses<"push">;
+  readonly "]": Uses<"pop">;
+  readonly "{": Uses<"beginPolygon">;
+  readonly ".": Uses<"addVertex">;
+  readonly "}": Uses<"endPolygon">;
+};
+
+export const defaultCommands: DefaultCommands = {
   F: (turtle, [distance = turtle.step]) => turtle.forward(distance),
   f: (turtle, [distance = turtle.step]) => {
     turtle.move(distance);
@@ -139,15 +150,26 @@ export function runTurtle(
   options: TurtleOptions = {},
 ): TurtleResult {
   const recorder = new Recorder(options);
-  const shapes = new Set(options.shapes);
-  const commands = new Map<string, TurtleCommand>(
-    Object.entries({ ...defaultCommands, ...options.commands }),
-  );
-  for (const { symbol, params } of derivation.modules) {
-    if (shapes.has(symbol)) recorder.placeShape(symbol, params);
-    else commands.get(symbol)?.(recorder, params);
-  }
+  const shapes = (options.shapes ?? []).map((symbol): [string, TurtleCommand] => [
+    symbol,
+    (turtle, params) => turtle.placeShape(symbol, params),
+  ]);
+  interpret(derivation, recorder, {
+    ...defaultCommands,
+    ...options.commands,
+    ...Object.fromEntries(shapes),
+  });
   return recorder.finish();
+}
+
+/** Runs commands on any object, such as a turtle for a canvas or a hex grid. */
+export function interpret<T>(
+  derivation: { readonly modules: readonly Module[] },
+  turtle: T,
+  commands: Readonly<Record<string, TurtleCommand<NoInfer<T>>>>,
+): void {
+  const bySymbol = new Map(Object.entries(commands));
+  for (const { symbol, params } of derivation.modules) bySymbol.get(symbol)?.(turtle, params);
 }
 
 interface State {
@@ -186,6 +208,22 @@ class Recorder implements Turtle {
       throw new ArborError(`widthScale must be more than 0, but is ${widthScale}.`);
     }
     this.width = width;
+  }
+
+  get position(): Vector {
+    return [...this.#state.position];
+  }
+
+  get heading(): Vector {
+    return [...this.#state.heading];
+  }
+
+  get left(): Vector {
+    return [...this.#state.left];
+  }
+
+  get up(): Vector {
+    return [...this.#state.up];
   }
 
   get width(): number {
@@ -234,17 +272,28 @@ class Recorder implements Turtle {
 
   turn(degrees: number): void {
     const state = this.#state;
-    [state.heading, state.left] = rotate(state.heading, state.left, degrees);
+    [state.heading, state.left] = turnTowards(state.heading, state.left, degrees);
   }
 
   pitch(degrees: number): void {
     const state = this.#state;
-    [state.heading, state.up] = rotate(state.heading, state.up, degrees);
+    [state.heading, state.up] = turnTowards(state.heading, state.up, degrees);
   }
 
   roll(degrees: number): void {
     const state = this.#state;
-    [state.up, state.left] = rotate(state.up, state.left, degrees);
+    [state.up, state.left] = turnTowards(state.up, state.left, degrees);
+  }
+
+  rotate(axis: Vector, degrees: number): void {
+    const length = finite(Math.hypot(...axis), "axis length");
+    const radians = toRadians(degrees);
+    if (length === 0) return;
+    const unit: Vector = [axis[0] / length, axis[1] / length, axis[2] / length];
+    const state = this.#state;
+    state.heading = rotateAround(state.heading, unit, radians);
+    state.left = rotateAround(state.left, unit, radians);
+    state.up = rotateAround(state.up, unit, radians);
   }
 
   level(): void {
@@ -308,6 +357,10 @@ function finite(value: number, name: string): number {
   return value;
 }
 
+function toRadians(degrees: number): number {
+  return (finite(degrees, "angle") * Math.PI) / 180;
+}
+
 function combine(a: Vector, aScale: number, b: Vector, bScale: number): Vector {
   return [
     a[0] * aScale + b[0] * bScale,
@@ -317,9 +370,19 @@ function combine(a: Vector, aScale: number, b: Vector, bScale: number): Vector {
 }
 
 /** Turns `from` towards `to`, and `to` away from `from`. */
-function rotate(from: Vector, to: Vector, degrees: number): [from: Vector, to: Vector] {
-  const radians = (finite(degrees, "angle") * Math.PI) / 180;
+function turnTowards(from: Vector, to: Vector, degrees: number): [from: Vector, to: Vector] {
+  const radians = toRadians(degrees);
   const cosine = Math.cos(radians);
   const sine = Math.sin(radians);
   return [combine(from, cosine, to, sine), combine(to, cosine, from, -sine)];
+}
+
+/** Rodrigues' rotation formula. */
+function rotateAround(vector: Vector, axis: Vector, radians: number): Vector {
+  const [x, y, z] = vector;
+  const [ax, ay, az] = axis;
+  const cosine = Math.cos(radians);
+  const along = (ax * x + ay * y + az * z) * (1 - cosine);
+  const cross: Vector = [ay * z - az * y, az * x - ax * z, ax * y - ay * x];
+  return combine(combine(vector, cosine, cross, Math.sin(radians)), 1, axis, along);
 }

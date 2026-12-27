@@ -1,10 +1,13 @@
 import {
   ArborError,
   defaultCommands,
+  interpret,
   type Path,
   runTurtle,
+  type Turtle,
   type TurtleOptions,
   type TurtleResult,
+  type Vector,
 } from "arborjs";
 import { describe, expect, it } from "vitest";
 import { load } from "./helpers.ts";
@@ -221,6 +224,171 @@ describe("commands", () => {
     expectClose(paths[0]?.positions, [0, 0, 0, -4, 0, 0]);
     expectClose(paths[1]?.positions, [0, 0, 0, 0, 1, 0]);
     expect(shapes[0]).toMatchObject({ symbol: "Bud", params: [4] });
+  });
+
+  it("can read the position", () => {
+    const { shapes } = trace("F(3) H +F(2) H", {
+      commands: { H: (turtle) => turtle.placeShape("Height", [turtle.position[1]]) },
+    });
+    expect(shapes.map(({ params }) => params[0])).toEqual([3, 3]);
+  });
+
+  it("cannot change the turtle through what it reads", () => {
+    const { paths, shapes } = trace("F H F", {
+      commands: {
+        H: (turtle) => {
+          for (const vector of [turtle.position, turtle.heading, turtle.left, turtle.up]) {
+            (vector as unknown as number[]).fill(9);
+          }
+          turtle.placeShape("H", []);
+        },
+      },
+    });
+    expect(paths[0]?.positions).toEqual([0, 0, 0, 0, 1, 0, 0, 2, 0]);
+    expect(shapes[0]).toMatchObject({ position: [0, 1, 0], heading: [0, 1, 0], up: [0, 0, 1] });
+  });
+});
+
+describe("rotate", () => {
+  interface Frame {
+    readonly heading: Vector;
+    readonly left: Vector;
+    readonly up: Vector;
+  }
+
+  function frameAfter(command: (turtle: Turtle) => void): Frame {
+    let frame: Frame | undefined;
+    trace("-(20) ^(35) /(50) R", {
+      commands: {
+        R: (turtle) => {
+          command(turtle);
+          frame = { heading: turtle.heading, left: turtle.left, up: turtle.up };
+        },
+      },
+    });
+    return frame as Frame;
+  }
+
+  function expectSameFrame(actual: Frame, expected: Frame): void {
+    expectClose(actual.heading, expected.heading);
+    expectClose(actual.left, expected.left);
+    expectClose(actual.up, expected.up);
+  }
+
+  const dot = (a: Vector, b: Vector): number => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+
+  it("is right-handed and normalizes the axis", () => {
+    const { shapes } = trace("R P", {
+      shapes: ["P"],
+      commands: { R: (turtle) => turtle.rotate([5, 0, 0], 90) },
+    });
+    expectClose(shapes[0]?.heading, [0, 0, 1]);
+    expectClose(shapes[0]?.up, [0, -1, 0]);
+  });
+
+  it("matches turn, pitch and roll around the axes of the turtle", () => {
+    expectSameFrame(
+      frameAfter((turtle) => turtle.rotate(turtle.up, 25)),
+      frameAfter((turtle) => turtle.turn(25)),
+    );
+    expectSameFrame(
+      frameAfter((turtle) => turtle.rotate(turtle.left, -25)),
+      frameAfter((turtle) => turtle.pitch(25)),
+    );
+    expectSameFrame(
+      frameAfter((turtle) => turtle.rotate(turtle.heading, -25)),
+      frameAfter((turtle) => turtle.roll(25)),
+    );
+  });
+
+  it("keeps the directions perpendicular and of length 1", () => {
+    const { heading, left, up } = frameAfter((turtle) => {
+      for (let i = 0; i < 1000; i++) turtle.rotate([1, -2, 3], 37);
+    });
+    for (const vector of [heading, left, up]) expect(dot(vector, vector)).toBeCloseTo(1, 9);
+    expect(dot(heading, left)).toBeCloseTo(0, 9);
+    expect(dot(heading, up)).toBeCloseTo(0, 9);
+    expect(dot(left, up)).toBeCloseTo(0, 9);
+  });
+
+  it("does nothing around a zero axis", () => {
+    expect(frameAfter((turtle) => turtle.rotate([0, 0, 0], 90))).toEqual(frameAfter(() => {}));
+  });
+
+  it("accepts a tiny axis", () => {
+    expectSameFrame(
+      frameAfter((turtle) => turtle.rotate([1e-310, 0, 0], 40)),
+      frameAfter((turtle) => turtle.rotate([1, 0, 0], 40)),
+    );
+  });
+
+  it("rejects values that are not finite", () => {
+    expect(() => frameAfter((turtle) => turtle.rotate([Number.NaN, 0, 0], 1))).toThrow(ArborError);
+    expect(() => frameAfter((turtle) => turtle.rotate([1, 0, 0], Infinity))).toThrow(ArborError);
+  });
+
+  it("bends towards a direction", () => {
+    const commands: TurtleOptions["commands"] = {
+      T: (turtle, [degrees = 5]) => {
+        const [x, , z] = turtle.heading;
+        turtle.rotate([z, 0, -x], degrees * Math.hypot(x, z));
+      },
+    };
+    const heading = (word: string) =>
+      trace(`${word} P`, { commands, shapes: ["P"] }).shapes[0]?.heading;
+    expectClose(heading("- T(30)"), [HALF_ROOT_3, -0.5, 0]);
+    expectClose(heading("& T(30)"), [0, -0.5, -HALF_ROOT_3]);
+    expectClose(heading("| T(30)"), [0, -1, 0]);
+  });
+});
+
+describe("interpret", () => {
+  const { F, "+": left, "-": right, "[": push, "]": pop, "&": pitchDown } = defaultCommands;
+
+  function createSvgTurtle() {
+    let state = { x: 0, y: 0, dx: 0, dy: -1 };
+    const saved: (typeof state)[] = [];
+    const path = ["M0 0"];
+    return {
+      step: 10,
+      angle: 90,
+      path,
+      forward(distance: number) {
+        state.x += state.dx * distance;
+        state.y += state.dy * distance;
+        path.push(`L${state.x} ${state.y}`);
+      },
+      turn(degrees: number) {
+        const { dx, dy } = state;
+        const sign = Math.sign(degrees);
+        state.dx = dy * sign;
+        state.dy = -dx * sign;
+      },
+      push() {
+        saved.push({ ...state });
+      },
+      pop() {
+        state = saved.pop() ?? state;
+        path.push(`M${state.x} ${state.y}`);
+      },
+    };
+  }
+
+  it("runs default commands on a 2D turtle", () => {
+    const turtle = createSvgTurtle();
+    const curve = load("axiom F+F[-F]XF").derive({ iterations: 0 });
+    interpret(curve, turtle, { F, "+": left, "-": right, "[": push, "]": pop });
+    expect(turtle.path.join(" ")).toBe("M0 0 L0 -10 L-10 -10 L-10 -20 M-10 -10 L-20 -10");
+  });
+
+  it("requires what the commands use", () => {
+    // @ts-expect-error This turtle has no pitch.
+    interpret({ modules: [] }, createSvgTurtle(), { "&": pitchDown });
+  });
+
+  it("ignores symbols named like inherited properties", () => {
+    const modules = [{ symbol: "constructor", params: [] }];
+    expect(() => interpret({ modules }, {}, {})).not.toThrow();
   });
 });
 

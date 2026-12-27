@@ -85,7 +85,48 @@ replaces the default amount.
 | `.`     | Add a polygon vertex                                                            |
 
 Other symbols do nothing. The `commands` option adds symbols or replaces these, and
-`defaultCommands` helps with aliases such as `{ Fl: defaultCommands.F }`.
+`defaultCommands` helps with aliases such as `{ Fl: defaultCommands.F }`. A command can also read the
+turtle's `position`, `heading`, `left` and `up`, and `rotate` it around any axis. This one bends
+branches down:
+
+```ts
+runTurtle(plant, {
+  commands: {
+    T: (turtle, [degrees = 5]) => {
+      const [x, , z] = turtle.heading;
+      turtle.rotate([z, 0, -x], degrees * Math.hypot(x, z));
+    },
+  },
+});
+```
+
+`interpret` runs commands on your own turtle, which only needs the members that those commands use.
+This one draws a Koch curve as an SVG path:
+
+```ts
+import { defaultCommands, defineSystem, interpret } from "arborjs";
+
+const koch = defineSystem({ axiom: "F", rules: { F: "F+F-F-F+F" } });
+const { F, "+": left, "-": right } = defaultCommands;
+const turtle = {
+  step: 10,
+  angle: 90,
+  x: 0,
+  y: 0,
+  direction: 0,
+  path: "M0 0",
+  forward(distance: number) {
+    this.x += distance * Math.cos(this.direction);
+    this.y -= distance * Math.sin(this.direction);
+    this.path += ` L${this.x.toFixed(2)} ${this.y.toFixed(2)}`;
+  },
+  turn(degrees: number) {
+    this.direction += (degrees * Math.PI) / 180;
+  },
+};
+interpret(koch.derive({ iterations: 1 }), turtle, { F, "+": left, "-": right });
+console.log(turtle.path);
+```
 
 ## Development
 

@@ -20,8 +20,9 @@ export {
   type Module,
 } from "./system.ts";
 export {
-  type DefaultSymbol,
+  type DefaultCommands,
   defaultCommands,
+  interpret,
   type Path,
   type Polygon,
   runTurtle,
