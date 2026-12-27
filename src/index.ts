@@ -19,3 +19,16 @@ export {
   type LSystem,
   type Module,
 } from "./system.ts";
+export {
+  type DefaultSymbol,
+  defaultCommands,
+  type Path,
+  type Polygon,
+  runTurtle,
+  type Shape,
+  type Turtle,
+  type TurtleCommand,
+  type TurtleOptions,
+  type TurtleResult,
+  type Vector,
+} from "./turtle.ts";
