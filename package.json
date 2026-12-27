@@ -1,6 +1,6 @@
 {
   "name": "arborjs",
-  "version": "2.0.0-alpha.0",
+  "version": "2.0.0",
   "description": "Extensible parametric L-system parser and evaluator.",
   "keywords": [
     "l-system",
@@ -33,6 +33,9 @@
       "default": "./dist/three/index.js"
     },
     "./package.json": "./package.json"
+  },
+  "engines": {
+    "node": ">=20"
   },
   "workspaces": [
     "playground"

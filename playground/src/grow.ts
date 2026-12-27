@@ -249,7 +249,7 @@ function draw(derivation: Derivation, system: LSystem, project: Project): Group 
     commands: Object.fromEntries(branches.map(([name]) => [name, defaultCommands.F])),
   });
   const plant = render(result, {
-    brush: BRANCHES[project.brush](),
+    paths: BRANCHES[project.brush](),
     shapes: Object.fromEntries(shapes),
     palette: project.palette,
   });

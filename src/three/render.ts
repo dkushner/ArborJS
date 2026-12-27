@@ -11,7 +11,7 @@ export type ShapeBrush = (shapes: readonly Shape[], palette: Palette) => Object3
 
 export interface RenderOptions {
   /** Defaults to `tubeBrush()`. */
-  readonly brush?: PathBrush;
+  readonly paths?: PathBrush;
   /** Defaults to `fillBrush()`. */
   readonly polygons?: PolygonBrush;
   /** Brushes by symbol. Shapes without a brush are not drawn. */
@@ -23,10 +23,10 @@ const DEFAULT_PALETTE = ["#7a5230", "#4f8a3a", "#8fbf4d", "#d9a441", "#c8553d", 
 
 /** Free the result with `dispose` when it is no longer needed. */
 export function render(result: TurtleResult, options: RenderOptions = {}): Group {
-  const { brush = tubeBrush(), polygons = fillBrush(), shapes = {} } = options;
+  const { paths = tubeBrush(), polygons = fillBrush(), shapes = {} } = options;
   const palette = createPalette(options.palette ?? DEFAULT_PALETTE);
   const group = new Group();
-  if (result.paths.length > 0) group.add(brush(result.paths, palette));
+  if (result.paths.length > 0) group.add(paths(result.paths, palette));
   if (result.polygons.length > 0) group.add(polygons(result.polygons, palette));
   for (const [symbol, shapeBrush] of Object.entries(shapes)) {
     const matching = result.shapes.filter((shape) => shape.symbol === symbol);
