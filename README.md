@@ -2,8 +2,8 @@
 
 An extensible L-system parser and evaluator for TypeScript, with a three.js playground.
 
-> **Version 2 is being rewritten from scratch in TypeScript.** It can grow grammars and
-> place their branches in space but cannot render them yet. The
+> **Version 2 is being rewritten from scratch in TypeScript.** It can grow
+> grammars and render them with three.js. The playground is not ready yet. The
 > [1.x releases](https://www.npmjs.com/package/arborjs) on npm are the old version, and their grammars are not compatible with version 2.
 
 ## Layout
@@ -127,6 +127,65 @@ const turtle = {
 interpret(koch.derive({ iterations: 1 }), turtle, { F, "+": left, "-": right });
 console.log(turtle.path);
 ```
+
+## Brushes
+
+`arborjs/three` turns the output of the turtle into three.js objects. It needs `three` installed.
+
+```ts
+import { parse, runTurtle } from "arborjs";
+import { dispose, leafBrush, render, tubeBrush } from "arborjs/three";
+import { Scene } from "three";
+
+const { system, diagnostics } = parse(`
+  module Leaf(size)
+  axiom A(1)
+  A(l) : l > 0.3 -> !(l / 10) F(l) [ +(40) A(l * 0.6) ] /(137) A(l * 0.8)
+  A(l) -> '(1) Leaf(l)
+`);
+if (!system) throw new Error(diagnostics[0]?.message);
+
+const result = runTurtle(system.derive({ iterations: 8 }), { shapes: ["Leaf"] });
+const plant = render(result, {
+  brush: tubeBrush({ sides: 12 }),
+  shapes: { Leaf: leafBrush() },
+  palette: ["saddlebrown", "olivedrab"],
+});
+
+const scene = new Scene();
+scene.add(plant);
+```
+
+Call `dispose(plant)` when you no longer need it. It leaves alone any geometry or material that you
+passed to a brush.
+
+| Option     | Brushes                                                 |
+| ---------- | ------------------------------------------------------- |
+| `brush`    | `tubeBrush` (default), `ribbonBrush`, `lineBrush`       |
+| `polygons` | `fillBrush` (default)                                   |
+| `shapes`   | `leafBrush`, `sphereBrush`, `boxBrush`, `instanceBrush` |
+
+The width of the turtle is the diameter of a tube. Every brush takes a `material`, which needs
+`vertexColors: true` to show the palette on branches and polygons. Shapes always show it.
+
+A brush is a function, so you can write your own. This one draws a dot at every joint:
+
+```ts
+import type { PathBrush } from "arborjs/three";
+import { BufferGeometry, Float32BufferAttribute, Points, PointsMaterial } from "three";
+
+const dotBrush: PathBrush = (paths, palette) => {
+  const positions = new Float32BufferAttribute(
+    paths.flatMap((path) => path.positions),
+    3,
+  );
+  const geometry = new BufferGeometry().setAttribute("position", positions);
+  return new Points(geometry, new PointsMaterial({ size: 0.05, color: palette(0) }));
+};
+render(result, { brush: dotBrush });
+```
+
+`dispose` also frees what your brush creates. Wrap anything you want to reuse in `keep`.
 
 ## Development
 
