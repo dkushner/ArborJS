@@ -16,6 +16,7 @@ export interface Scope {
   readonly locals: ReadonlyMap<string, number>;
   readonly functions: Readonly<Record<string, ExpressionFunction>>;
   readonly allowRandom: boolean;
+  readonly onConstant?: () => void;
 }
 
 const DEGREES = 180 / Math.PI;
@@ -162,7 +163,10 @@ class ExpressionParser {
     const local = this.#scope.locals.get(name);
     if (local !== undefined) return (context) => context.locals[local] as number;
     const constant = this.#scope.constants.get(name);
-    if (constant !== undefined) return (context) => context.constants[constant] as number;
+    if (constant !== undefined) {
+      this.#scope.onConstant?.();
+      return (context) => context.constants[constant] as number;
+    }
     return cursor.fail(`"${name}" is not a parameter or a constant.`, start);
   }
 

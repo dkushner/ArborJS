@@ -3,10 +3,80 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <meta
+      name="description"
+      content="Write L-system grammars and watch them grow into plants and curves in 3D."
+    />
     <title>ArborJS playground</title>
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2323895a' stroke-width='2.4' stroke-linecap='round'%3E%3Cpath d='M12 22V4M12 16 5 9M12 13l6-6M7.500 11.500V7M15.500 9.500V5'/%3E%3C/svg%3E"
+    />
+    <link rel="stylesheet" href="/src/style.css" />
   </head>
   <body>
-    <main id="app"></main>
+    <header class="bar">
+      <h1 class="brand">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M12 22V4M12 16 5 9M12 13l6-6M7.500 11.500V7M15.500 9.500V5" />
+        </svg>
+        ArborJS
+      </h1>
+      <label class="preset">
+        <span>Example</span>
+        <select id="preset"></select>
+      </label>
+      <div class="actions">
+        <button type="button" id="copy-link">Copy link</button>
+        <button type="button" id="save-image">Save image</button>
+        <button type="button" id="save-model">Save 3D model</button>
+        <a href="https://github.com/dkushner/ArborJS#grammars">Guide</a>
+      </div>
+    </header>
+
+    <main>
+      <section class="view" id="view" aria-label="Plant" aria-busy="true">
+        <div class="stage" id="stage">
+          <div class="overlay">
+            <p class="note" id="note" role="status"></p>
+            <div class="progress" id="progress">
+              <span id="progress-text">Growing</span>
+              <button type="button" id="cancel">Cancel</button>
+            </div>
+          </div>
+        </div>
+        <div class="timeline">
+          <button type="button" id="play" class="primary">Play</button>
+          <input type="range" id="scrubber" min="0" step="1" aria-label="Shown iteration" />
+          <output id="readout" for="scrubber"></output>
+          <button type="button" id="fit">Fit view</button>
+        </div>
+      </section>
+
+      <section class="source" aria-label="Grammar">
+        <div class="editor" id="editor"></div>
+        <ul class="problems" id="problems" aria-label="Problems" aria-live="polite"></ul>
+      </section>
+
+      <section class="settings" aria-label="Settings">
+        <div class="tabs" role="tablist" aria-label="Settings">
+          <button type="button" role="tab" id="tab-growth" aria-controls="panel-growth">
+            Growth
+          </button>
+          <button type="button" role="tab" id="tab-constants" aria-controls="panel-constants">
+            Constants
+          </button>
+          <button type="button" role="tab" id="tab-look" aria-controls="panel-look">Look</button>
+        </div>
+        <div role="tabpanel" id="panel-growth" aria-labelledby="tab-growth"></div>
+        <div role="tabpanel" id="panel-constants" aria-labelledby="tab-constants"></div>
+        <div role="tabpanel" id="panel-look" aria-labelledby="tab-look"></div>
+      </section>
+    </main>
+
+    <div class="toast" id="toast" role="status"></div>
+    <noscript>The playground needs JavaScript.</noscript>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

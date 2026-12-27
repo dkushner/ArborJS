@@ -2,9 +2,11 @@
 
 An extensible L-system parser and evaluator for TypeScript, with a three.js playground.
 
-> **Version 2 is being rewritten from scratch in TypeScript.** It can grow
-> grammars and render them with three.js. The playground is not ready yet. The
-> [1.x releases](https://www.npmjs.com/package/arborjs) on npm are the old version, and their grammars are not compatible with version 2.
+**[Open the playground](https://dkushner.github.io/ArborJS/)** to write a grammar and watch it grow.
+
+> **Version 2 is being rewritten from scratch in TypeScript** and is not on npm yet. The
+> [1.x releases](https://www.npmjs.com/package/arborjs) there are the old version, and their
+> grammars are not compatible with version 2.
 
 ## Layout
 
@@ -198,6 +200,16 @@ npm test         # run the tests
 npm run check    # run everything CI runs
 npm run format   # fix formatting and safe lint problems
 ```
+
+The playground has its own tests, which run in a real browser. They need Chromium, which takes
+`sudo` on Linux for its system packages:
+
+```sh
+npx playwright install --with-deps chromium
+npm run test:browser
+```
+
+Every push to `master` publishes the playground once all checks pass.
 
 ## License
 

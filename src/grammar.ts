@@ -30,6 +30,8 @@ export interface Predecessor {
 export interface Constant {
   readonly name: string;
   readonly evaluate: Evaluator;
+  /** Whether it is defined from other constants. */
+  readonly isDerived: boolean;
 }
 
 const RESERVED = new Set("(),<>:");
@@ -73,9 +75,14 @@ export class GrammarReader {
       const name = cursor.identifier("a constant name");
       if (this.#constantSlots.has(name)) cursor.fail(`"${name}" is already defined.`, start);
       cursor.expect("=", `after "${name}"`);
-      const evaluate = parseExpression(cursor, { ...this.#scope([]), allowRandom: false });
+      let isDerived = false;
+      const onConstant = (): void => {
+        isDerived = true;
+      };
+      const scope = { ...this.#scope([]), allowRandom: false, onConstant };
+      const evaluate = parseExpression(cursor, scope);
       this.#constantSlots.set(name, this.constants.length);
-      this.constants.push({ name, evaluate });
+      this.constants.push({ name, evaluate, isDerived });
     } while (cursor.take(","));
   }
 

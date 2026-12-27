@@ -42,6 +42,7 @@
     "build": "tsdown",
     "build:playground": "npm run build --workspace playground",
     "test": "vitest run",
+    "test:browser": "playwright test --config playground/browser",
     "typecheck": "tsc -p . && tsc -p playground",
     "lint": "biome check --error-on-warnings .",
     "format": "biome check --write .",

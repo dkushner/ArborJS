@@ -1,0 +1,521 @@
+:root {
+  color-scheme: light dark;
+  --ground: light-dark(#eef2ee, #0f1512);
+  --panel: light-dark(#fbfcfa, #151d19);
+  --stage: light-dark(#e3eae5, #1b2622);
+  --ink: light-dark(#17221c, #e3ebe5);
+  --quiet: light-dark(#56665c, #94a69b);
+  --line: light-dark(#d3dcd5, #2a3731);
+  --control: light-dark(#ffffff, #1d2823);
+  --accent: light-dark(#1d7449, #7ccf9d);
+  --on-accent: light-dark(#ffffff, #0d1712);
+  --error: light-dark(#b3261e, #ff9d92);
+  --warning: light-dark(#8a5a00, #f0c063);
+  --code-comment: light-dark(#6a796f, #7f9186);
+  --code-keyword: light-dark(#1d7449, #7ccf9d);
+  --code-module: light-dark(#8a3f7c, #e3a3d6);
+  --code-number: light-dark(#a04a12, #f0b07e);
+  --code-variable: light-dark(#2b5fa3, #9cc3f5);
+  --code-symbol: light-dark(#17221c, #e3ebe5);
+  --code-operator: light-dark(#56665c, #a3b4a9);
+  --mono: ui-monospace, "Cascadia Code", "SF Mono", Menlo, Consolas, monospace;
+  font:
+    0.875rem / 1.45 system-ui,
+    sans-serif;
+  accent-color: var(--accent);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  margin: 0;
+  background: var(--ground);
+  color: var(--ink);
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+button,
+select,
+input[type="number"] {
+  height: 2rem;
+  padding: 0 0.7rem;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--control);
+  color: inherit;
+  font: inherit;
+}
+
+button {
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+button:disabled {
+  border-color: var(--line);
+  opacity: 0.45;
+  cursor: default;
+}
+
+.primary {
+  min-width: 4.5rem;
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 600;
+}
+
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem 1.5rem;
+  padding: 0.6rem 1rem;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+
+.brand svg {
+  width: 1.6rem;
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2.2;
+  stroke-linecap: round;
+}
+
+.preset {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.preset span,
+.caption,
+.hint,
+output {
+  color: var(--quiet);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-left: auto;
+}
+
+.actions a {
+  margin-left: 0.5rem;
+  color: var(--accent);
+}
+
+main {
+  display: grid;
+  flex: 1;
+  grid-template: "source view" minmax(0, 1fr) "settings view" auto / minmax(22rem, 30rem) minmax(
+      0,
+      1fr
+    );
+  min-height: 0;
+  border-top: 1px solid var(--line);
+}
+
+.view {
+  display: flex;
+  grid-area: view;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.stage {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  background: var(--stage);
+}
+
+.is-stale canvas {
+  opacity: 0.45;
+}
+
+.stage canvas {
+  position: absolute;
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+  touch-action: none;
+}
+
+.stage canvas:active {
+  cursor: grabbing;
+}
+
+.stage canvas:focus-visible {
+  outline-offset: -3px;
+}
+
+.missing {
+  margin: 0;
+  padding: 4rem 2rem;
+  text-align: center;
+}
+
+.overlay {
+  position: absolute;
+  inset: 0.75rem 0.75rem auto;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.5rem;
+  pointer-events: none;
+}
+
+.note,
+.progress {
+  max-width: 32rem;
+  margin: 0;
+  padding: 0.45rem 0.8rem;
+  border-radius: 6px;
+  background: var(--panel);
+}
+
+.note:empty {
+  display: none;
+}
+
+.progress {
+  display: flex;
+  visibility: hidden;
+  align-items: center;
+  gap: 0.8rem;
+  padding-right: 0.45rem;
+  font-variant-numeric: tabular-nums;
+  pointer-events: auto;
+}
+
+/* Short jobs finish before this would show. */
+[aria-busy="true"] .progress {
+  visibility: visible;
+  transition: visibility 0s 0.4s;
+}
+
+.timeline {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  padding: 0.6rem 1rem;
+  background: var(--panel);
+}
+
+.timeline input {
+  flex: 1;
+  min-width: 4rem;
+}
+
+.timeline output {
+  min-width: 13.5rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.source {
+  display: flex;
+  grid-area: source;
+  flex-direction: column;
+  min-height: 0;
+  background: var(--panel);
+}
+
+.editor {
+  flex: 1;
+  min-height: 0;
+}
+
+.editor .cm-editor {
+  height: 100%;
+  background: none;
+}
+
+.editor .cm-editor.cm-focused {
+  outline: none;
+  box-shadow: inset 2px 0 var(--accent);
+}
+
+.editor .cm-scroller {
+  padding: 0.6rem 0;
+  font: 0.8125rem / 1.6 var(--mono);
+  font-variant-ligatures: none;
+}
+
+.editor .cm-content {
+  caret-color: var(--ink);
+}
+
+.editor .cm-cursor {
+  border-left-color: var(--ink);
+}
+
+.editor .cm-gutters {
+  border: 0;
+  background: none;
+  color: var(--quiet);
+}
+
+.editor .cm-activeLine {
+  background: color-mix(in srgb, var(--accent) 7%, transparent);
+}
+
+.editor .cm-tooltip {
+  border: 1px solid var(--line);
+  background: var(--control);
+  color: var(--ink);
+}
+
+.problems {
+  max-height: 7.5rem;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.problem {
+  width: 100%;
+  height: auto;
+  padding: 0.45rem 1rem;
+  border: 0;
+  border-radius: 0;
+  background: color-mix(in srgb, currentcolor 9%, transparent);
+  text-align: left;
+  white-space: normal;
+}
+
+.problem:focus-visible {
+  outline-offset: -2px;
+}
+
+.problem strong {
+  margin-right: 0.6rem;
+}
+
+.problem.error {
+  color: var(--error);
+}
+
+.problem.warning {
+  color: var(--warning);
+}
+
+.settings {
+  grid-area: settings;
+  border-top: 1px solid var(--line);
+  background: var(--panel);
+}
+
+.tabs {
+  display: flex;
+  gap: 1.25rem;
+  padding: 0 1rem;
+  border-bottom: 1px solid var(--line);
+}
+
+[role="tab"] {
+  height: 2.5rem;
+  padding: 0;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  background: none;
+  color: var(--quiet);
+}
+
+[role="tab"][aria-selected="true"] {
+  border-bottom-color: var(--accent);
+  color: var(--ink);
+  font-weight: 600;
+}
+
+[role="tabpanel"] {
+  height: 15rem;
+  padding: 0.75rem 1rem;
+  overflow-y: auto;
+}
+
+input[type="range"] {
+  width: 100%;
+  margin: 0;
+}
+
+.swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+input[type="color"] {
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: none;
+  cursor: pointer;
+}
+
+input[type="color"]::-webkit-color-swatch-wrapper {
+  padding: 0;
+}
+
+input[type="color"]::-webkit-color-swatch,
+input[type="color"]::-moz-color-swatch {
+  border: 0;
+}
+
+.hint {
+  margin: 0.4rem 0;
+}
+
+.field {
+  display: grid;
+  grid-template-columns: 6rem minmax(0, 1fr) 5.5rem;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 2.6rem;
+}
+
+.field .hint,
+.field .swatches {
+  grid-column: 2 / -1;
+}
+
+.new-seed {
+  justify-self: start;
+}
+
+.caption {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.field input[type="number"] {
+  width: 100%;
+  padding-right: 0.3rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.toast {
+  position: fixed;
+  bottom: 4.5rem;
+  left: 50%;
+  z-index: 2;
+  width: max-content;
+  max-width: calc(100vw - 2rem);
+  padding: 0.6rem 1rem;
+  translate: -50%;
+  border-radius: 6px;
+  background: var(--ink);
+  color: var(--ground);
+}
+
+.toast:empty {
+  display: none;
+}
+
+button:hover,
+select:hover {
+  border-color: var(--accent);
+}
+
+@media (max-width: 56rem) {
+  body {
+    height: auto;
+  }
+
+  .bar {
+    gap: 0.6rem;
+  }
+
+  .preset {
+    flex: 1;
+    justify-content: flex-end;
+  }
+
+  .preset span {
+    display: none;
+  }
+
+  .actions {
+    gap: 0.4rem;
+    width: 100%;
+    margin: 0;
+  }
+
+  .actions a {
+    margin-left: auto;
+  }
+
+  main {
+    display: block;
+  }
+
+  .view {
+    position: sticky;
+    top: 0;
+    z-index: 3;
+    height: 52svh;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .timeline {
+    flex-wrap: wrap;
+    gap: 0.5rem 0.75rem;
+    padding: 0.5rem 1rem;
+  }
+
+  .timeline input {
+    flex: 1 1 8rem;
+  }
+
+  .timeline output {
+    order: 1;
+    width: 100%;
+    min-width: 0;
+  }
+
+  .editor .cm-editor {
+    height: auto;
+    min-height: 12rem;
+  }
+
+  /* Smaller text makes phones zoom in when a field gets the focus. */
+  .editor .cm-scroller,
+  .settings input,
+  .settings select {
+    font-size: 1rem;
+  }
+
+  [role="tabpanel"] {
+    height: auto;
+    min-height: 15rem;
+  }
+}

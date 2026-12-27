@@ -51,6 +51,8 @@ export class LSystem {
   readonly alphabet: ReadonlyMap<string, readonly string[]>;
   /** Constants and their default values. */
   readonly constants: ReadonlyMap<string, number>;
+  /** Names of the constants that are defined from others. */
+  readonly derivedConstants: ReadonlySet<string>;
   readonly #parts: SystemParts;
   readonly #rules = new Map<string, Rule[]>();
   readonly #usesContext: boolean;
@@ -60,6 +62,9 @@ export class LSystem {
     this.alphabet = parts.alphabet;
     const values = this.#evaluateConstants({});
     this.constants = new Map(parts.constants.map(({ name }, i) => [name, values[i] as number]));
+    this.derivedConstants = new Set(
+      parts.constants.filter(({ isDerived }) => isDerived).map(({ name }) => name),
+    );
 
     const contextual = parts.rules.filter(hasContext);
     this.#usesContext = contextual.length > 0;
