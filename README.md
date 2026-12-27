@@ -112,3 +112,16 @@ npm run test:browser
 ```
 
 Every push to `master` publishes the playground once all checks pass.
+
+### Releasing
+
+1. Raise the version, for example with `npm version 2.0.1 --no-git-tag-version`, and merge that to
+   `master`.
+2. Tag the merged commit on `master` and push the tag:
+
+   ```sh
+   git tag v2.0.1
+   git push origin v2.0.1
+   ```
+
+GitHub then runs all checks and publishes the version to npm.
