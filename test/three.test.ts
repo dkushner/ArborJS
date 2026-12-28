@@ -221,6 +221,37 @@ describe("lineBrush", () => {
   });
 });
 
+describe("large plants", () => {
+  const { paths } = trace("F'F");
+  const single = tubeBrush()(paths, palette) as Mesh;
+  const vertexCount = single.geometry.getAttribute("position").count;
+
+  function drawCopies(count: number): BufferGeometry {
+    const copies = Array.from({ length: count }, () => paths).flat();
+    return (tubeBrush()(copies, palette) as Mesh).geometry;
+  }
+
+  it("draws every copy of a tube like the first", () => {
+    const copies = 1500;
+    const { attributes, index } = drawCopies(copies);
+    for (const name of ["position", "normal", "color"]) {
+      const expected = Array(copies).fill(Array.from(single.geometry.getAttribute(name).array));
+      expect(attributes[name]?.array).toEqual(new Float32Array(expected.flat()));
+    }
+    const indexes = Array.from(single.geometry.getIndex()?.array ?? []);
+    const expected = Array.from({ length: copies }, (_, copy) =>
+      indexes.map((i) => i + copy * vertexCount),
+    );
+    expect(index?.array).toEqual(new Uint32Array(expected.flat()));
+  });
+
+  it("uses short indexes for as long as they fit", () => {
+    const most = Math.floor(65_535 / vertexCount);
+    expect(drawCopies(most).getIndex()?.array).toBeInstanceOf(Uint16Array);
+    expect(drawCopies(most + 1).getIndex()?.array).toBeInstanceOf(Uint32Array);
+  });
+});
+
 describe("ribbonBrush", () => {
   const ribbon = (word: string): BufferGeometry => drawPaths(ribbonBrush(), word);
 

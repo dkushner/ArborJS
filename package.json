@@ -1,6 +1,6 @@
 {
   "name": "arborjs",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "description": "Extensible parametric L-system parser and evaluator.",
   "keywords": [
     "l-system",
