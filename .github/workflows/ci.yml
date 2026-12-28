@@ -2,7 +2,7 @@ name: CI
 
 on:
   pull_request:
-  # Pushes to master run this through pages.yml.
+  # Pushes to master run this through pages.yml, and version tags through release.yml.
   workflow_call:
 
 permissions:
